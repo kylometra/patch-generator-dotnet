@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PatchGenerator", "PatchGenerator/PatchGenerator.csproj", "{C3B3B02F-C16D-4931-B6F4-7878486B41F2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PatchGeneratorCLI", "PatchGeneratorCLI\PatchGeneratorCLI.csproj", "{49E7CB1C-34BE-43AC-83B5-9C4535EAA679}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C3B3B02F-C16D-4931-B6F4-7878486B41F2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C3B3B02F-C16D-4931-B6F4-7878486B41F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C3B3B02F-C16D-4931-B6F4-7878486B41F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C3B3B02F-C16D-4931-B6F4-7878486B41F2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{49E7CB1C-34BE-43AC-83B5-9C4535EAA679}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{49E7CB1C-34BE-43AC-83B5-9C4535EAA679}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{49E7CB1C-34BE-43AC-83B5-9C4535EAA679}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{49E7CB1C-34BE-43AC-83B5-9C4535EAA679}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
