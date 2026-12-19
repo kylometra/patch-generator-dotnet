@@ -1,4 +1,7 @@
 ﻿using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Unicode;
 using ELFSharp.ELF.Sections;
 
 namespace PatchGenerator;
@@ -50,13 +53,35 @@ internal static class PatchHelpers
     internal static void AddCombinedPatch
     (
         this Dictionary<string, PatchData> gamePatches,
-        PatchworkGameConfig game, 
-        Dictionary<string, SymbolEntry<ulong>> symbols, 
+        PatchworkGameConfig game,
+        PatchworkJoinKeyConfig joinKey,
+        Dictionary<string, SymbolEntry<ulong>> symbols,
         byte[] pText
     )
     {
         var patchEntries = new List<PatchEntry>();
         
+        // Add join key patch
+        if (joinKey.EnableJoinKey)
+        {
+            if (string.IsNullOrEmpty(joinKey.JoinKey))
+                joinKey.JoinKey = RandomNumberGenerator.GetInt32(int.MinValue, int.MaxValue).ToString();
+
+            byte[] rawJoinKeyHash = SHA256.HashData(Encoding.UTF8.GetBytes(joinKey.JoinKey));
+
+            for (int i = 0; i < 16 / 4; i++)
+            {
+                patchEntries.AddBE32Patch(
+                    game.Offsets.JoinKey+(uint)(1 * 4),
+                    BinaryPrimitives.ReadUInt32BigEndian(rawJoinKeyHash.AsSpan(i*4, 4))
+                );
+            }
+        }
+        
+        // Add user agent patch
+        if (joinKey.EnableJoinKey == false)
+            game.UserAgent = $"{game.UserAgent} NK";
+
         patchEntries.AddCUtf8Patch(game.Offsets.UserAgent, game.UserAgent);
         
         foreach (var patch in game.Patches)
@@ -69,7 +94,7 @@ internal static class PatchHelpers
             {
                 case PatchworkPatchType.Overwrite:
                     if (patch.Length <= 0) throw new InvalidDataException("Patch length cannot be zero for an overwrite");
-                        
+
                     gameHook = new byte[patch.Length*4];
                     pText.AsSpan((int)symbol.Value, gameHook.Length).CopyTo(gameHook);
 
@@ -80,7 +105,7 @@ internal static class PatchHelpers
                             BinaryPrimitives.ReadUInt32BigEndian(gameHook.AsSpan(i*4, 4))
                         );
                     }
-                        
+
                     break;
                 case PatchworkPatchType.Hook:
                     if (patch.Length != 0)
@@ -92,7 +117,7 @@ internal static class PatchHelpers
                     {
                         gameHook = GetHook((int)symbol.Value, pText);
                     }
-                    
+
                     patchEntries.AddCAllocPatch(patch.Offset, gameHook.Length/4);
                     for (int i = 0; i < gameHook.Length/4; i++)
                     {
@@ -120,20 +145,19 @@ internal static class PatchHelpers
     internal static void AddServerPatch
     (
         this Dictionary<string, PatchData> gamePatches,
-        PatchworkGameConfig game, 
+        PatchworkGameConfig game,
         PatchworkServer server
     )
     {
         var patchEntries = new List<PatchEntry>();
-        
+
         Console.WriteLine($"Creating {server.Name} patch for {game.Name}");
-        
+
         patchEntries.AddCUtf8Patch(game.Offsets.HttpUrl, server.PrimaryUrl);
         patchEntries.AddCUtf8Patch(game.Offsets.HttpsUrl, server.HttpsUrl ?? server.PrimaryUrl);
         patchEntries.AddCUtf8Patch(game.Offsets.LiveUrl, server.PrimaryUrl);
         patchEntries.AddCUtf8Patch(game.Offsets.PresenceUrl, server.PrimaryUrl);
         patchEntries.AddCUtf8Patch(game.Offsets.DigestKey, server.CustomDigest);
-        
         gamePatches.Add($"{server.Name} Custom Server", new PatchData
         {
             Games = new Dictionary<string, Dictionary<string, string[]>>

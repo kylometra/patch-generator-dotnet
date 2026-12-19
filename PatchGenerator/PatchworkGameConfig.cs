@@ -14,6 +14,7 @@ public struct PatchworkGameConfig
         public uint? LiveUrl;
         public uint? PresenceUrl;
         public uint? ResourceCheck;
+        public uint? JoinKey;
     }
     
     public string Name;
