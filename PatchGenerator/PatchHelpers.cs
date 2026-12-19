@@ -60,29 +60,31 @@ internal static class PatchHelpers
     )
     {
         var patchEntries = new List<PatchEntry>();
+        string userAgent = game.UserAgent;
         
         // Add join key patch
         if (joinKey.EnableJoinKey)
         {
-            if (string.IsNullOrEmpty(joinKey.JoinKey))
-                joinKey.JoinKey = RandomNumberGenerator.GetInt32(int.MinValue, int.MaxValue).ToString();
+            byte[] rawJoinKeyHash = string.IsNullOrEmpty(joinKey.JoinKey) 
+                ? RandomNumberGenerator.GetBytes(16)
+                : SHA256.HashData(Encoding.UTF8.GetBytes(joinKey.JoinKey));
+            // ^ the sizes of these are different but only the top half of the hash is used so it's okay
 
-            byte[] rawJoinKeyHash = SHA256.HashData(Encoding.UTF8.GetBytes(joinKey.JoinKey));
-
-            for (int i = 0; i < 16 / 4; i++)
+            for (int i = 0; i < 4; i++)
             {
                 patchEntries.AddBE32Patch(
-                    game.Offsets.JoinKey+(uint)(1 * 4),
+                    game.Offsets.JoinKey+(uint)(i*4),
                     BinaryPrimitives.ReadUInt32BigEndian(rawJoinKeyHash.AsSpan(i*4, 4))
                 );
             }
         }
+        else
+        {
+            userAgent += " NK";
+        }
         
         // Add user agent patch
-        if (joinKey.EnableJoinKey == false)
-            game.UserAgent = $"{game.UserAgent} NK";
-
-        patchEntries.AddCUtf8Patch(game.Offsets.UserAgent, game.UserAgent);
+        patchEntries.AddCUtf8Patch(game.Offsets.UserAgent, userAgent);
         
         foreach (var patch in game.Patches)
         {

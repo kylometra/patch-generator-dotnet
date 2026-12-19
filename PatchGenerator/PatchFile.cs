@@ -22,7 +22,7 @@ public struct PatchFile : IYamlConvertible
         Stream prx, 
         IEnumerable<PatchworkGameConfig> games, 
         IEnumerable<PatchworkServer>? servers, 
-        PatchworkJoinKeyConfig joinKey
+        PatchworkJoinKeyConfig? joinKey
     )
     {
         var patchFile = new PatchFile
@@ -45,6 +45,7 @@ public struct PatchFile : IYamlConvertible
             .ToDictionary(v => v.Name);
 
         servers ??= [];
+        joinKey ??= default;
         var aServers = servers as PatchworkServer[] ?? servers.ToArray();
         
         foreach (var game in games)
@@ -52,7 +53,7 @@ public struct PatchFile : IYamlConvertible
             var gamePatches = new Dictionary<string, PatchData>();
             
             // Patchwork Combined Patch (everything but the servers)
-            gamePatches.AddCombinedPatch(game, joinKey, symbols, pText);
+            gamePatches.AddCombinedPatch(game, joinKey.Value, symbols, pText);
 
             // separate patches for each server
             foreach (var server in aServers)
@@ -95,11 +96,8 @@ public struct PatchFile : IYamlConvertible
             joinKey = joinKeyConfig;
         }
 
-        if (joinKey == null)
-            throw new InvalidDataException("Couldn't load join key configuration");
-
         using var prx = File.OpenRead(prxPath);
-        return From(prx, games, servers, joinKey.Value);
+        return From(prx, games, servers, joinKey);
     }
 
     public void WriteTo(Stream output)
