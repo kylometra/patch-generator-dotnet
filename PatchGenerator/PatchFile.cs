@@ -17,7 +17,13 @@ public struct PatchFile : IYamlConvertible
     //     Patch data
     public Dictionary<string, Dictionary<string, PatchData>> Patches;
     
-    public static PatchFile From(Stream prx, IEnumerable<PatchworkGameConfig> games, IEnumerable<PatchworkServer>? servers)
+    public static PatchFile From
+    (
+        Stream prx, 
+        IEnumerable<PatchworkGameConfig> games, 
+        IEnumerable<PatchworkServer>? servers, 
+        PatchworkJoinKeyConfig joinKey
+    )
     {
         var patchFile = new PatchFile
         {
@@ -46,7 +52,7 @@ public struct PatchFile : IYamlConvertible
             var gamePatches = new Dictionary<string, PatchData>();
             
             // Patchwork Combined Patch (everything but the servers)
-            gamePatches.AddCombinedPatch(game, symbols, pText);
+            gamePatches.AddCombinedPatch(game, joinKey, symbols, pText);
 
             // separate patches for each server
             foreach (var server in aServers)
@@ -65,9 +71,11 @@ public struct PatchFile : IYamlConvertible
     public static PatchFile From(string prxPath, string configFolderPath)
     {
         // load configs from folder (same as go patch generator)
+
+        string[] excludeFiles = ["servers.yaml", "joinkey.yaml"];
         
         var games = Directory.EnumerateFiles(configFolderPath, "*.yaml")
-            .Where(p => Path.GetFileName(p) != "servers.yaml")
+            .Where(p => !excludeFiles.Contains(Path.GetFileName(p)))
             .Select(p => PatchworkGameConfig.From(File.ReadAllText(p)))
             .ToArray();
 
@@ -79,8 +87,19 @@ public struct PatchFile : IYamlConvertible
             servers = serverConfig.Servers;
         }
 
+        PatchworkJoinKeyConfig? joinKey = null;
+        string joinKeyConfigPath = Path.Combine(configFolderPath, "joinkey.yaml");
+        if (File.Exists(joinKeyConfigPath))
+        {
+            var joinKeyConfig = PatchworkJoinKeyConfig.From(File.ReadAllText(joinKeyConfigPath));
+            joinKey = joinKeyConfig;
+        }
+
+        if (joinKey == null)
+            throw new InvalidDataException("Couldn't load join key configuration");
+
         using var prx = File.OpenRead(prxPath);
-        return From(prx, games, servers);
+        return From(prx, games, servers, joinKey.Value);
     }
 
     public void WriteTo(Stream output)
