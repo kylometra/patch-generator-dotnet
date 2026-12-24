@@ -81,17 +81,23 @@ internal static class Program
         var patches = PatchFile.From(prxPath, configFolderPath);
         patches.Save(patchFileOutputPath);
 
-        if (patchConfigInputPath == null || patchConfigOutputPath == null)
-            return;
+        if (patchConfigOutputPath == null) return;
+
+        PatchConfig patchConfig;
         
-        var patchConfigInputYaml = File.ReadAllText(patchConfigInputPath);
-        var patchConfig = PatchConfig.From(patchConfigInputYaml);
+        if (patchConfigInputPath is null)
+        {
+            patchConfig = new PatchConfig();
+        }
+        else
+        {
+            var patchConfigInputYaml = File.ReadAllText(patchConfigInputPath);
+            patchConfig = PatchConfig.From(patchConfigInputYaml);
+        }
+        
         patchConfig.AddAllPatchesFromPatchFile(
-            patches, 
-            new PatchConfig.PatchSettings 
-            { 
-                Enabled = true
-            });
+            patches, new PatchSettings { Enabled = true }
+        );
         
         patchConfig.Save(patchConfigOutputPath);
     }

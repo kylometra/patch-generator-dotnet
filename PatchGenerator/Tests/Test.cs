@@ -5,10 +5,10 @@ public static class Test
     public static PatchFile PatchFile => new()
     {
         Version = 1.2,
-        Patches = new Dictionary<string, Dictionary<string, PatchData>>
+        Patches = new Dictionary<string, PatchFile.PatchNames>
         {{
             "PPU-1e12d443bb7b71d73d0e432c13ad6d9ea069f5f7",
-            new Dictionary<string, PatchData>
+            new PatchFile.PatchNames
             {{
                 "Beacon Custom Server",
                 new PatchData
@@ -34,7 +34,7 @@ public static class Test
                 }
             }}}, { 
             "PPU-4ff9503c80ff356080c96f3828890906073b8e43",
-            new Dictionary<string, PatchData>
+            new PatchFile.PatchNames
             {{
                 "Beacon Custom Server",
                 new PatchData

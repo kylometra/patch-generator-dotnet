@@ -1,7 +1,6 @@
 ﻿using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Unicode;
 using ELFSharp.ELF.Sections;
 
 namespace PatchGenerator;

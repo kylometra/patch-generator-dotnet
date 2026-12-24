@@ -1,5 +1,4 @@
-﻿using System.Buffers.Binary;
-using ELFSharp.ELF;
+﻿using ELFSharp.ELF;
 using ELFSharp.ELF.Sections;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
@@ -15,7 +14,8 @@ public struct PatchFile : IYamlConvertible
     // PPU hash:
     //   Patch name:
     //     Patch data
-    public Dictionary<string, Dictionary<string, PatchData>> Patches;
+    public Dictionary<string, PatchNames> Patches;
+    public class PatchNames : Dictionary<string, PatchData> { }
     
     public static PatchFile From
     (
@@ -50,7 +50,7 @@ public struct PatchFile : IYamlConvertible
         
         foreach (var game in games)
         {
-            var gamePatches = new Dictionary<string, PatchData>();
+            var gamePatches = new PatchNames();
             
             // Patchwork Combined Patch (everything but the servers)
             gamePatches.AddCombinedPatch(game, joinKey.Value, symbols, pText);
