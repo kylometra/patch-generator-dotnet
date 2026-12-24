@@ -8,22 +8,34 @@ internal static class Program
 {
     // command line args
     
-    private static readonly Option<string> prxPathOption = new Option<string>("--input", "-i")
+    private static readonly Option<string> prxPathOption = new Option<string>("--prx", "-p")
     {
         Description = "Patchwork PRX file",
         Required = true
     }.AcceptLegalFilePathsOnly();
         
-    private static readonly Option<string> configFolderPathOption = new Option<string>("--config", "-c")
+    private static readonly Option<string> configFolderPathOption = new Option<string>("--config-dir", "-c")
     {
         Description = "Config directory",
         Required = true
     }.AcceptLegalFilePathsOnly();
         
-    private static readonly Option<string> outputPathOption = new Option<string>("--output", "-o")
+    private static readonly Option<string> patchFileOutputPathOption = new Option<string>("--patch-output", "-o")
     {
-        Description = "Output YAML file",
+        Description = "Output patch YAML file",
         Required = true
+    }.AcceptLegalFilePathsOnly();
+
+    private static readonly Option<string> patchConfigInputPathOption = new Option<string>("--patch-config-input", "-i")
+    {
+        Description = "Input patch config YAML file",
+        Required = false
+    }.AcceptLegalFilePathsOnly();
+        
+    private static readonly Option<string> patchConfigOutputPathOption = new Option<string>("--patch-config-output", "-u")
+    {
+        Description = "Output patch config YAML file",
+        Required = false
     }.AcceptLegalFilePathsOnly();
     
     
@@ -34,7 +46,9 @@ internal static class Program
         var rootCommand = new RootCommand("RPCS3 patch generator for Patchwork");
         rootCommand.Options.Add(prxPathOption);
         rootCommand.Options.Add(configFolderPathOption);
-        rootCommand.Options.Add(outputPathOption);
+        rootCommand.Options.Add(patchFileOutputPathOption);
+        rootCommand.Options.Add(patchConfigInputPathOption);
+        rootCommand.Options.Add(patchConfigOutputPathOption);
         rootCommand.SetAction(RootCommandAction);
         rootCommand.Parse(args).Invoke();
     }
@@ -43,14 +57,42 @@ internal static class Program
     {
         string prxPath = parseResult.GetRequiredValue(prxPathOption);
         string configFolderPath = parseResult.GetRequiredValue(configFolderPathOption);
-        string outputPath = parseResult.GetRequiredValue(outputPathOption);
+        string outputPath = parseResult.GetRequiredValue(patchFileOutputPathOption);
+        string? patchConfigInputPath = parseResult.GetValue(patchConfigInputPathOption);
+        string? patchConfigOutputPath = parseResult.GetValue(patchConfigOutputPathOption);
 
-        GenerateAndSavePatches(prxPath, configFolderPath, outputPath);
+        GenerateAndSavePatches(
+            prxPath, 
+            configFolderPath, 
+            outputPath,
+            patchConfigInputPath,
+            patchConfigOutputPath);
     }
 
-    private static void GenerateAndSavePatches(string prxPath, string configFolderPath, string outputPath)
+    private static void GenerateAndSavePatches
+    (
+        string prxPath, 
+        string configFolderPath, 
+        string patchFileOutputPath,
+        string? patchConfigInputPath,
+        string? patchConfigOutputPath
+    )
     {
         var patches = PatchFile.From(prxPath, configFolderPath);
-        patches.Save(outputPath);
+        patches.Save(patchFileOutputPath);
+
+        if (patchConfigInputPath == null || patchConfigOutputPath == null)
+            return;
+        
+        var patchConfigInputYaml = File.ReadAllText(patchConfigInputPath);
+        var patchConfig = PatchConfig.From(patchConfigInputYaml);
+        patchConfig.AddAllPatchesFromPatchFile(
+            patches, 
+            new PatchConfig.PatchSettings 
+            { 
+                Enabled = true
+            });
+        
+        patchConfig.Save(patchConfigOutputPath);
     }
 }
