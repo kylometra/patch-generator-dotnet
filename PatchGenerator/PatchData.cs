@@ -54,7 +54,7 @@ public struct PatchData : IYamlConvertible
         emitter.Emit(new Scalar("Notes"));
         emitter.Emit(new Scalar(AnchorName.Empty, TagName.Empty, Notes, ScalarStyle.Literal, true, false));
         
-        emitter.Emit(new Scalar("PatchVersion"));
+        emitter.Emit(new Scalar("Patch Version"));
         emitter.Emit(new Scalar(PatchVersion.ToString("F1", CultureInfo.InvariantCulture)));
         
         emitter.Emit(new Scalar("Patch"));
