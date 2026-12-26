@@ -1,4 +1,5 @@
-﻿using YamlDotNet.Core;
+﻿using System.Globalization;
+using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YamlDotNet.Serialization;
 
@@ -15,7 +16,7 @@ public readonly record struct PatchEntry(PatchType type, uint address, string va
     {
         emitter.Emit(new SequenceStart(AnchorName.Empty, TagName.Empty, false, SequenceStyle.Flow));
         emitter.Emit(new Scalar(Enum.GetName(typeof(PatchType), type)!.ToLowerInvariant()));
-        emitter.Emit(new Scalar("0x"+address.ToString("x8")));
+        emitter.Emit(new Scalar("0x"+address.ToString("x8", CultureInfo.InvariantCulture)));
         emitter.Emit(new Scalar(AnchorName.Empty, TagName.Empty, value, ScalarStyle.DoubleQuoted, true, false));
         emitter.Emit(new SequenceEnd());
     }

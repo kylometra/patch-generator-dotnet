@@ -1,4 +1,5 @@
 ﻿using System.Buffers.Binary;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using ELFSharp.ELF.Sections;
@@ -13,7 +14,7 @@ internal static class PatchHelpers
     {
         if (!address.HasValue) return;
         if (!value.HasValue) return;
-        patchEntries.Add(new PatchEntry(PatchType.BE32, address.Value, "0x"+value.Value.ToString("x8")));
+        patchEntries.Add(new PatchEntry(PatchType.BE32, address.Value, "0x"+value.Value.ToString("x8", CultureInfo.InvariantCulture)));
     }
     
     internal static void AddCUtf8Patch(this List<PatchEntry> patchEntries, uint? address, string? value)
@@ -25,7 +26,7 @@ internal static class PatchHelpers
     
     internal static void AddCAllocPatch(this List<PatchEntry> patchEntries, uint address, int length)
     {
-        patchEntries.Add(new PatchEntry(PatchType.CAlloc, address, length.ToString("D")));
+        patchEntries.Add(new PatchEntry(PatchType.CAlloc, address, length.ToString("D", CultureInfo.InvariantCulture)));
     }
     
     internal static byte[] GetHook(int hookOffset, byte[] pText)

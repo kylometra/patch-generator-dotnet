@@ -1,4 +1,5 @@
-﻿using YamlDotNet.Core;
+﻿using System.Globalization;
+using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YamlDotNet.Serialization;
 
@@ -54,7 +55,7 @@ public struct PatchData : IYamlConvertible
         emitter.Emit(new Scalar(AnchorName.Empty, TagName.Empty, Notes, ScalarStyle.Literal, true, false));
         
         emitter.Emit(new Scalar("PatchVersion"));
-        emitter.Emit(new Scalar(PatchVersion.ToString("F1")));
+        emitter.Emit(new Scalar(PatchVersion.ToString("F1", CultureInfo.InvariantCulture)));
         
         emitter.Emit(new Scalar("Patch"));
         serialize(Patch);
