@@ -46,17 +46,16 @@ public class PatchConfig : Dictionary<string, PatchConfig.PatchNames>
             TryAdd(ppuHash, new());
             foreach (var (patchName, patchData) in patchNames)
             {
+                var game = patchFile.PatchGames[patchData.Games];
+                
                 this[ppuHash].TryAdd(patchName, new());
-                foreach (var (gameName, titleIds) in patchData.Games)
+                this[ppuHash][patchName].TryAdd(game.Name, new());
+                foreach (var titleId in game.TitleIds)
                 {
-                    this[ppuHash][patchName].TryAdd(gameName, new());
-                    foreach (var (titleId, versions) in titleIds)
+                    this[ppuHash][patchName][game.Name].TryAdd(titleId, new());
+                    foreach (var gameVersion in game.Versions)
                     {
-                        this[ppuHash][patchName][gameName].TryAdd(titleId, new());
-                        foreach (var gameVersion in versions)
-                        {
-                            this[ppuHash][patchName][gameName][titleId].TryAdd(gameVersion, settings);
-                        }
+                        this[ppuHash][patchName][game.Name][titleId].TryAdd(gameVersion, settings);
                     }
                 }
             }

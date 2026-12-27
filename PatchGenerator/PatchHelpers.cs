@@ -1,8 +1,8 @@
 ﻿using System.Buffers.Binary;
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using ELFSharp.ELF.Sections;
+using YamlDotNet.Core;
 
 namespace PatchGenerator;
 
@@ -14,19 +14,24 @@ internal static class PatchHelpers
     {
         if (!address.HasValue) return;
         if (!value.HasValue) return;
-        patchEntries.Add(new PatchEntry(PatchType.BE32, address.Value, "0x"+value.Value.ToString("x8", CultureInfo.InvariantCulture)));
+        patchEntries.Add(new BE32PatchEntry(address.Value, value.Value));
     }
     
     internal static void AddCUtf8Patch(this List<PatchEntry> patchEntries, uint? address, string? value)
     {
         if (!address.HasValue) return;
         if (value is null) return;
-        patchEntries.Add(new PatchEntry(PatchType.CUtf8, address.Value, value));
+        patchEntries.Add(new CUtf8PatchEntry(address.Value, value));
     }
     
     internal static void AddCAllocPatch(this List<PatchEntry> patchEntries, uint address, int length)
     {
-        patchEntries.Add(new PatchEntry(PatchType.CAlloc, address, length.ToString("D", CultureInfo.InvariantCulture)));
+        patchEntries.Add(new CAllocPatchEntry(address, length));
+    }
+    
+    internal static void AddLoadPatch(this List<PatchEntry> patchEntries, AnchorName anchor)
+    {
+        patchEntries.Add(new LoadPatchEntry(anchor));
     }
     
     internal static byte[] GetHook(int hookOffset, byte[] pText)
@@ -49,10 +54,26 @@ internal static class PatchHelpers
             baFound = true;
         }
     }
-    
-    internal static void AddCombinedPatch
+
+    internal static AnchorName AddPatchGame
     (
-        this Dictionary<string, PatchData> gamePatches,
+        this Dictionary<AnchorName, PatchGame> titles,
+        PatchworkGameConfig game
+    )
+    {
+        var anchor = new AnchorName($"games_{game.PpuHash[4..]}");
+        titles.Add(anchor, new PatchGame
+        {
+            Name = game.Name,
+            TitleIds = game.TitleIds,
+            Versions = game.Versions
+        });
+        return anchor;
+    }
+    
+    internal static AnchorName AddCombinedPatch
+    (
+        this Dictionary<AnchorName, PatchEntry[]> patches,
         PatchworkGameConfig game,
         PatchworkJoinKeyConfig joinKey,
         Dictionary<string, SymbolEntry<ulong>> symbols,
@@ -70,11 +91,11 @@ internal static class PatchHelpers
                 : SHA256.HashData(Encoding.UTF8.GetBytes(joinKey.JoinKey));
             // ^ the sizes of these are different but only the top half of the hash is used so it's okay
 
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 16; i += 4)
             {
                 patchEntries.AddBE32Patch(
-                    game.Offsets.JoinKey+(uint)(i*4),
-                    BinaryPrimitives.ReadUInt32BigEndian(rawJoinKeyHash.AsSpan(i*4, 4))
+                    game.Offsets.JoinKey+(uint)i,
+                    BinaryPrimitives.ReadUInt32BigEndian(rawJoinKeyHash.AsSpan(i, 4))
                 );
             }
         }
@@ -95,6 +116,7 @@ internal static class PatchHelpers
             switch (patch.Type)
             {
                 case PatchworkPatchType.Overwrite:
+                {
                     if (patch.Length <= 0) throw new InvalidDataException("Patch length cannot be zero for an overwrite");
 
                     gameHook = new byte[patch.Length*4];
@@ -107,9 +129,10 @@ internal static class PatchHelpers
                             BinaryPrimitives.ReadUInt32BigEndian(gameHook.AsSpan(i*4, 4))
                         );
                     }
-
                     break;
+                }
                 case PatchworkPatchType.Hook:
+                {
                     if (patch.Length != 0)
                     {
                         gameHook = new byte[patch.Length*4];
@@ -128,27 +151,22 @@ internal static class PatchHelpers
                         );
                     }
                     break;
+                }
             }
         }
-        gamePatches.Add("Patchwork Combined Patch", new PatchData
-        {
-            Games = new Dictionary<string, Dictionary<string, string[]>>
-            {{
-                game.Name, 
-                game.TitleIds.ToDictionary(k => k, _ => game.Versions)
-            }},
-            Author = "HugeSpaceship contributors",
-            Notes = "Combined patch from Patchwork sources",
-            PatchVersion = 1.0,
-            Patch = patchEntries.ToArray()
-        });
+
+        var anchor = new AnchorName($"combined_patch_{game.PpuHash[4..]}");
+        patches.Add(anchor, patchEntries.ToArray());
+        return anchor;
     }
     
     internal static void AddServerPatch
     (
-        this Dictionary<string, PatchData> gamePatches,
+        this Dictionary<string, PatchData> patches,
         PatchworkGameConfig game,
-        PatchworkServer server
+        PatchworkServer server,
+        AnchorName combinedPatch,
+        AnchorName gameVersions
     )
     {
         var patchEntries = new List<PatchEntry>();
@@ -160,14 +178,11 @@ internal static class PatchHelpers
         patchEntries.AddCUtf8Patch(game.Offsets.LiveUrl, server.PrimaryUrl);
         patchEntries.AddCUtf8Patch(game.Offsets.PresenceUrl, server.PrimaryUrl);
         patchEntries.AddCUtf8Patch(game.Offsets.DigestKey, server.CustomDigest);
-        gamePatches.Add($"{server.Name} Custom Server", new PatchData
+        patchEntries.AddLoadPatch(combinedPatch);
+        patches.Add($"{server.Name} Custom Server", new PatchData
         {
-            Games = new Dictionary<string, Dictionary<string, string[]>>
-            {{
-                game.Name, 
-                game.TitleIds.ToDictionary(k => k, _ => game.Versions)
-            }},
-            Author = $"{server.Owner} (Generated by Patchwork)",
+            Games = gameVersions,
+            Author = $"{server.Owner} (Autogenerated by Patchwork)",
             Notes = $"{server.Description}\n(Autogenerated by Patchwork)",
             PatchVersion = 1.0,
             Patch = patchEntries.ToArray()

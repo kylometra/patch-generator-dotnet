@@ -16,20 +16,25 @@ public struct PatchFile : IYamlConvertible
     //   Patch name:
     //     Patch data
     public Dictionary<string, PatchNames> Patches;
-    public class PatchNames : Dictionary<string, PatchData> { }
+    public class PatchNames : Dictionary<string, PatchData>;
+    
+    public Dictionary<AnchorName, PatchEntry[]> CombinedPatches;
+    public Dictionary<AnchorName, PatchGame> PatchGames;
     
     public static PatchFile From
     (
-        Stream prx, 
-        IEnumerable<PatchworkGameConfig> games, 
-        IEnumerable<PatchworkServer>? servers, 
-        PatchworkJoinKeyConfig? joinKey
+        Stream prx,
+        IEnumerable<PatchworkGameConfig> games,
+        IEnumerable<PatchworkServer>? servers = null,
+        PatchworkJoinKeyConfig? joinKey = null
     )
     {
         var patchFile = new PatchFile
         {
             Version = 1.2,
-            Patches = []
+            Patches = [],
+            CombinedPatches = [],
+            PatchGames = []
         };
         
         using var elf = ELFReader.Load<ulong>(prx, true);
@@ -45,24 +50,25 @@ public struct PatchFile : IYamlConvertible
             .Select(g => g.First())
             .ToDictionary(v => v.Name);
 
+        // use defaults if arguments are unspecified
         servers ??= [];
         joinKey ??= default;
-        var aServers = servers as PatchworkServer[] ?? servers.ToArray();
         
+        // enumerate servers to array in case the IEnumerable isn't one
+        var aServers = servers as PatchworkServer[] ?? servers.ToArray();
         foreach (var game in games)
         {
-            var gamePatches = new PatchNames();
+            // things that will be referenced by each server patch
+            var combinedPatch = patchFile.CombinedPatches.AddCombinedPatch(game, joinKey.Value, symbols, pText);
+            var gameVersions = patchFile.PatchGames.AddPatchGame(game);
             
-            // Patchwork Combined Patch (everything but the servers)
-            gamePatches.AddCombinedPatch(game, joinKey.Value, symbols, pText);
-
-            // separate patches for each server
+            // patches for each server
+            var gamePatches = new PatchNames();
+            patchFile.Patches.Add(game.PpuHash, gamePatches);
             foreach (var server in aServers)
             {
-                gamePatches.AddServerPatch(game, server);
+                gamePatches.AddServerPatch(game, server, combinedPatch, gameVersions);
             }
-            
-            patchFile.Patches.Add(game.PpuHash, gamePatches);
             
             Console.WriteLine();
         }
@@ -131,10 +137,33 @@ public struct PatchFile : IYamlConvertible
         emitter.Emit(new Scalar("Version"));
         emitter.Emit(new Scalar(Version.ToString("F1", CultureInfo.InvariantCulture)));
         
-        foreach (var kvp in Patches)
+        emitter.Emit(new Scalar("Anchors"));
+        emitter.Emit(new MappingStart(AnchorName.Empty, TagName.Empty, false, MappingStyle.Block));
+        
+        foreach (var (anchor, game) in PatchGames)
         {
-            emitter.Emit(new Scalar(kvp.Key));
-            serialize(kvp.Value);
+            emitter.Emit(new Scalar(AnchorName.Empty, TagName.Empty, anchor.Value));
+            emitter.Emit(new MappingStart(anchor, TagName.Empty, false, MappingStyle.Block));
+            serialize(game);
+            emitter.Emit(new MappingEnd());
+        }
+        
+        foreach (var (anchor, patch) in CombinedPatches)
+        {
+            emitter.Emit(new Scalar(AnchorName.Empty, TagName.Empty, anchor.Value));
+            emitter.Emit(new SequenceStart(anchor, TagName.Empty, false, SequenceStyle.Block));
+            foreach (var entry in patch)
+            {
+                serialize(entry);
+            }
+            emitter.Emit(new SequenceEnd());
+        }
+        emitter.Emit(new MappingEnd());
+        
+        foreach (var (ppuHash, patchNames) in Patches)
+        {
+            emitter.Emit(new Scalar(ppuHash));
+            serialize(patchNames);
         }
         
         emitter.Emit(new MappingEnd());

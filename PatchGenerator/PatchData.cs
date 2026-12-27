@@ -7,16 +7,10 @@ namespace PatchGenerator;
 
 public struct PatchData : IYamlConvertible
 {
-    // Game name:
-    //   Title id: [versions]
-    public Dictionary<string, Dictionary<string, string[]>> Games;
-    
+    public AnchorName Games;
     public string Author;
-    
     public string Notes;
-    
     public double PatchVersion;
-    
     public PatchEntry[] Patch;
 
     public void Read(IParser parser, Type expectedType, ObjectDeserializer nestedObjectDeserializer)
@@ -29,24 +23,7 @@ public struct PatchData : IYamlConvertible
         emitter.Emit(new MappingStart(AnchorName.Empty, TagName.Empty, false, MappingStyle.Block));
         
         emitter.Emit(new Scalar("Games"));
-        emitter.Emit(new MappingStart(AnchorName.Empty, TagName.Empty, false, MappingStyle.Block));
-        foreach (var game in Games)
-        {
-            emitter.Emit(new Scalar(AnchorName.Empty, TagName.Empty, game.Key, ScalarStyle.DoubleQuoted, true, false));
-            emitter.Emit(new MappingStart(AnchorName.Empty, TagName.Empty, false, MappingStyle.Block));
-            foreach (var titleid in game.Value)
-            {
-                emitter.Emit(new Scalar(titleid.Key));
-                emitter.Emit(new SequenceStart(AnchorName.Empty, TagName.Empty, false, SequenceStyle.Flow));
-                foreach (string version in titleid.Value)
-                {
-                    emitter.Emit(new Scalar(version));
-                }
-                emitter.Emit(new SequenceEnd());
-            }
-            emitter.Emit(new MappingEnd());
-        }
-        emitter.Emit(new MappingEnd());
+        emitter.Emit(new AnchorAlias(Games));
         
         emitter.Emit(new Scalar("Author"));
         emitter.Emit(new Scalar(Author));
