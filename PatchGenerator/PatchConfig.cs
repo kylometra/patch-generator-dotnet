@@ -16,10 +16,10 @@ public struct PatchSettings
 //            PatchSettings
 public class PatchConfig : Dictionary<string, PatchConfig.PatchNames>
 {
-    public class PatchNames : Dictionary<string, GameNames> { }
-    public class GameNames : Dictionary<string, Titles> { }
-    public class Titles : Dictionary<string, Versions> { }
-    public class Versions : Dictionary<string, PatchSettings> { }
+    public class PatchNames : Dictionary<string, GameNames>;
+    public class GameNames : Dictionary<string, Titles>;
+    public class Titles : Dictionary<string, Versions>;
+    public class Versions : Dictionary<string, PatchSettings>;
     
     public void AddPatch
     (
