@@ -1,6 +1,5 @@
 ﻿using PatchGenerator;
 using System.CommandLine;
-using PatchGenerator.Tests;
 
 namespace PatchGeneratorCLI;
 
